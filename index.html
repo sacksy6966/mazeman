@@ -39,14 +39,15 @@
 
     <div class="hud-bottom-right">
       <div class="controls-bar">
+        <button id="btn-exit" class="chip danger">EXIT</button>
         <button id="btn-vr-top" class="chip primary">VR</button>
         <button id="btn-view" class="chip">VIEW: 1ST PERSON (V)</button>
         <button id="btn-comfort" class="chip">VIGNETTE: ON (C)</button>
         <button id="btn-turn" class="chip">TURN: SNAP (T)</button>
         <button id="btn-mute" class="chip">AUDIO: ON (M)</button>
       </div>
-      <div class="key-hints">
-        WASD / Arrows: Move • Q/E or Drag: Look • V: 1st/Tabletop • P: Pause
+      <div id="key-hints" class="key-hints">
+        W/S or ↑/↓: Fwd/Back • A/D or ←/→: Turn • Q/E or Drag: Look • V: View • P/Esc: Pause • Exit
       </div>
     </div>
 
@@ -86,7 +87,7 @@
       </div>
 
       <div class="vr-controls-info">
-        <div><strong>Quest 3S:</strong> Left Stick Move • Right Stick Snap Turn • Y/B Toggle View • X Vignette • A Pause</div>
+        <div><strong>Quest 3S:</strong> Left Stick Move (Head-Relative) • Right Stick Turn • Y/B View • A Pause/Exit</div>
       </div>
       <div id="vr-support-note" class="vr-note">Checking WebXR headset support...</div>
     </div>
@@ -101,6 +102,7 @@
       <div id="final-level" class="tagline">SECTOR 1</div>
       <div class="btn-row">
         <button id="btn-restart" class="btn-main">PLAY AGAIN</button>
+        <button id="btn-gameover-exit" class="btn-ghost">EXIT TO TITLE</button>
       </div>
     </div>
   </div>
@@ -113,6 +115,7 @@
       <div class="btn-row">
         <button id="btn-resume" class="btn-main">RESUME</button>
         <button id="btn-pause-restart" class="btn-vr">RESTART</button>
+        <button id="btn-pause-exit" class="btn-ghost">EXIT TO TITLE</button>
       </div>
     </div>
   </div>

@@ -156,6 +156,25 @@ export class MazemanGame {
     }
   }
 
+  exitToTitle() {
+    this.audio.unlock();
+    this.audio.playUiClick();
+    this.level = 1;
+    this.levelParams = getLevelParams(this.level);
+    this.powerRemaining = 0;
+    this.bonusActive = false;
+    this.bannerText = '';
+    this.bannerSub = '';
+    this.hitstopTimer = 0;
+    this.pickups.resetAll();
+    this.pelletsEaten = 0;
+    this.pelletsRemaining = this.pelletsTotal;
+    this.bonusSpawnsDone = 0;
+    this.cb.onTheme?.(this.levelParams.theme);
+    this._resetEntities();
+    this.setState(GAME_STATE.TITLE);
+  }
+
   setDesiredDirection(dir) {
     if (dir === DIR.NONE) return;
     this.player.desiredDir = dir;

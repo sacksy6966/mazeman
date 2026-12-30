@@ -57,26 +57,26 @@ Then open **http://localhost:8000** directly inside the Meta Quest 3S Browser.
 ## Controls
 
 ### Meta Quest 3S (Touch Plus Controllers)
-- **Left Thumbstick:** Move (in 1st-Person, head-relative with smooth corridor-assist auto-centering; in Tabletop, direct cardinal steering)
+- **Left Thumbstick:** Move (in 1st-Person, head-relative projected onto the floor plane with corridor-assist; in Tabletop, matches the rotated table view)
 - **Right Thumbstick Left/Right:** Snap Turn (`45°` default) or Smooth Turn; rotates table in Tabletop view
 - **Y (Left) or B (Right):** Toggle **First-Person ↔ Tabletop Diorama** perspective
 - **X (Left):** Toggle Comfort Vignette
 - **A (Right):** Pause / Resume (or Start on menus)
 - **Trigger:** Start / Restart on menus
+- **Grip (Left or Right):** Exit anytime — Playing → Pause → Title Screen → Exit VR
 
 ### First-Person VR Extras
-- Look down at your **left controller** for a diegetic **wrist radar** showing the full maze, remaining bolts, Power Cores, rogue robots, score, lives, and Overcharge bar!
+- Look down at your **left controller** for a diegetic **wrist radar** showing the full maze, a cyan look-direction cone, remaining bolts, Power Cores, rogue robots, score, lives, and Overcharge bar!
 - In **Tabletop Diorama** mode, the glowing holo-arcade maze hovers in front of you with a floating scoreboard behind it.
 
 ### Desktop Keyboard & Mouse
-- **`WASD` / `Arrow Keys`:** Move
-- **`Q` / `E`:** Snap-turn left/right `90°` in First-Person
-- **Mouse Drag:** Look around (1st-Person) or orbit the maze table (Tabletop)
+- **First-Person:** `W`/`S` or `↑`/`↓` move forward/backward relative to where you're facing • `A`/`D` or `←`/`→` smoothly turn 90° left/right **and** steer into that corridor • `Q`/`E` or mouse drag look freely without changing direction
+- **Tabletop:** `WASD` / `Arrow Keys` move relative to the table camera angle • Mouse drag orbits the table
 - **`V`:** Toggle **First-Person ↔ Tabletop** view
 - **`C`:** Toggle Comfort Vignette
 - **`T`:** Toggle Snap Turn ↔ Smooth Turn
 - **`M`:** Toggle Audio Mute
-- **`P` / `Esc`:** Pause / Resume
+- **`P` / `Esc`:** Pause / Resume (press **`Esc` again while paused**, or click **EXIT**, to return to the Title Screen anytime)
 - **`Enter` / `Space`:** Start / Restart
 
 ---

@@ -197,6 +197,18 @@ html, body {
   border-color: transparent;
 }
 
+.chip.danger {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #fecaca;
+}
+
+.chip.danger:hover {
+  background: rgba(239, 68, 68, 0.85);
+  color: #fff;
+  border-color: #ef4444;
+}
+
 .key-hints {
   font-size: 11px;
   color: rgba(226, 232, 240, 0.68);
@@ -393,7 +405,7 @@ html, body {
   gap: 12px;
 }
 
-.btn-main, .btn-vr {
+.btn-main, .btn-vr, .btn-ghost {
   border: none;
   border-radius: 12px;
   padding: 14px 26px;
@@ -416,7 +428,13 @@ html, body {
   box-shadow: 0 8px 24px rgba(34, 211, 238, 0.32);
 }
 
-.btn-main:hover, .btn-vr:hover {
+.btn-ghost {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+  border: 1.5px solid rgba(239, 68, 68, 0.6);
+}
+
+.btn-main:hover, .btn-vr:hover, .btn-ghost:hover {
   transform: translateY(-2px);
   filter: brightness(1.08);
 }

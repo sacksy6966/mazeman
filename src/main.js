@@ -52,13 +52,17 @@ const pauseOverlay = document.getElementById('pause-overlay');
 const btnPlay = document.getElementById('btn-play');
 const btnVr = document.getElementById('btn-vr');
 const btnVrTop = document.getElementById('btn-vr-top');
+const btnExit = document.getElementById('btn-exit');
 const btnView = document.getElementById('btn-view');
 const btnRestart = document.getElementById('btn-restart');
+const btnGameoverExit = document.getElementById('btn-gameover-exit');
 const btnResume = document.getElementById('btn-resume');
 const btnPauseRestart = document.getElementById('btn-pause-restart');
+const btnPauseExit = document.getElementById('btn-pause-exit');
 const btnMute = document.getElementById('btn-mute');
 const btnComfort = document.getElementById('btn-comfort');
 const btnTurn = document.getElementById('btn-turn');
+const keyHintsEl = document.getElementById('key-hints');
 const vrSupportNote = document.getElementById('vr-support-note');
 
 // ---------- Settings State ----------
@@ -253,7 +257,13 @@ const game = new MazemanGame(maze, pickups, audio, {
     }
     if (state === GAME_STATE.COUNTDOWN) {
       rigYaw = -Math.PI / 2; // Face straight down the open East corridor from spawn
+      targetRigYaw = -Math.PI / 2;
       desktopPitch = 0;
+    }
+    if (state === GAME_STATE.TITLE) {
+      popups.clear();
+      desktopPitch = 0;
+      desktopTableYaw = 0;
     }
   },
 });
@@ -275,7 +285,7 @@ const xrInputState = {
   leftCtrl: null,
   rightCtrl: null,
   snapCooldown: 0,
-  prevButtons: { a: false, b: false, x: false, y: false, trigger: false },
+  prevButtons: { a: false, b: false, x: false, y: false, grip: false },
 };
 
 xrControllers.forEach((ctrl, idx) => {
@@ -379,18 +389,29 @@ if (navigator.xr) {
 }
 
 // ---------- Perspective & Comfort Controls ----------
-let rigYaw = -Math.PI / 2; // First-person default yaw matches EAST spawn corridor
-let desktopPitch = 0;      // Desktop gentle vertical look
+let rigYaw = -Math.PI / 2;       // Current smoothed yaw
+let targetRigYaw = -Math.PI / 2; // Target yaw (smoothly turns on A/D/Q/E & snap turns)
+let desktopPitch = 0;            // Desktop gentle vertical look
 let desktopTableYaw = 0;
 let desktopTablePitch = 0.88;
 let vignetteAlpha = 0;
-let tableBlend = 0;     // 0 = First Person, 1 = Tabletop Diorama
+let tableBlend = 0;              // 0 = First Person, 1 = Tabletop Diorama
+
+function updateKeyHints() {
+  if (!keyHintsEl) return;
+  if (settings.viewMode === VIEW_MODE.FIRST_PERSON) {
+    keyHintsEl.textContent = 'W/S or ↑/↓: Fwd/Back • A/D or ←/→: Turn & Go • Q/E or Drag: Look • V: View • P/Esc: Pause • Exit';
+  } else {
+    keyHintsEl.textContent = 'WASD / Arrows: Move (Matches View) • Drag: Orbit Table • V: View • P/Esc: Pause • Exit';
+  }
+}
 
 function setViewMode(mode) {
   if (settings.viewMode === mode) return;
   settings.viewMode = mode;
   audio.playViewSwitch();
   btnView.textContent = mode === VIEW_MODE.FIRST_PERSON ? 'VIEW: 1ST PERSON (V)' : 'VIEW: TABLETOP (V)';
+  updateKeyHints();
 }
 
 function toggleViewMode() {
@@ -427,15 +448,22 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
     e.preventDefault();
   }
+  const isRepeat = e.repeat;
   keys.add(code);
 
   if (code === 'KeyV') toggleViewMode();
   else if (code === 'KeyC') toggleComfort();
   else if (code === 'KeyT') toggleTurnMode();
   else if (code === 'KeyM') toggleMute();
-  else if (code === 'KeyP' || code === 'Escape') {
+  else if (code === 'KeyP') {
     if (game.state === GAME_STATE.PLAYING || game.state === GAME_STATE.PAUSED) {
       game.togglePause();
+    }
+  } else if (code === 'Escape') {
+    if (game.state === GAME_STATE.PLAYING) {
+      game.togglePause();
+    } else if (game.state === GAME_STATE.PAUSED || game.state === GAME_STATE.GAME_OVER || game.state === GAME_STATE.COUNTDOWN) {
+      game.exitToTitle();
     }
   } else if (code === 'Enter' || code === 'Space') {
     if (game.state === GAME_STATE.TITLE || game.state === GAME_STATE.GAME_OVER) {
@@ -443,9 +471,28 @@ window.addEventListener('keydown', (e) => {
     } else if (game.state === GAME_STATE.PAUSED) {
       game.togglePause();
     }
-  } else if (settings.viewMode === VIEW_MODE.FIRST_PERSON && game.state === GAME_STATE.PLAYING) {
-    if (code === 'KeyQ') rigYaw += Math.PI / 2;
-    else if (code === 'KeyE') rigYaw -= Math.PI / 2;
+  } else if (!isRepeat && settings.viewMode === VIEW_MODE.FIRST_PERSON && game.state === GAME_STATE.PLAYING) {
+    // Facing-relative turning in First-Person:
+    // A/← turns 90° left AND steers left if moving (or sets new forward heading!)
+    // D/→ turns 90° right AND steers right if moving (or sets new forward heading!)
+    // Q/E peeks left/right 90° without steering Mazeman.
+    if (code === 'KeyA' || code === 'ArrowLeft') {
+      targetRigYaw = snapToCardinalYaw(targetRigYaw) + Math.PI / 2;
+      const newDir = yawToCardinalInput(1, 0, targetRigYaw);
+      if (newDir !== DIR.NONE && game.player.dir !== DIR.NONE) {
+        game.setDesiredDirection(newDir);
+      }
+    } else if (code === 'KeyD' || code === 'ArrowRight') {
+      targetRigYaw = snapToCardinalYaw(targetRigYaw) - Math.PI / 2;
+      const newDir = yawToCardinalInput(1, 0, targetRigYaw);
+      if (newDir !== DIR.NONE && game.player.dir !== DIR.NONE) {
+        game.setDesiredDirection(newDir);
+      }
+    } else if (code === 'KeyQ') {
+      targetRigYaw = snapToCardinalYaw(targetRigYaw) + Math.PI / 2;
+    } else if (code === 'KeyE') {
+      targetRigYaw = snapToCardinalYaw(targetRigYaw) - Math.PI / 2;
+    }
   }
 });
 
@@ -467,7 +514,8 @@ window.addEventListener('pointermove', (e) => {
   lastMouseX = e.clientX;
   lastMouseY = e.clientY;
   if (settings.viewMode === VIEW_MODE.FIRST_PERSON) {
-    rigYaw -= dx * 0.0045;
+    targetRigYaw -= dx * 0.0055;
+    rigYaw = targetRigYaw;
     desktopPitch = Math.max(-0.55, Math.min(0.55, desktopPitch - dy * 0.0035));
   } else {
     desktopTableYaw -= dx * 0.0055;
@@ -480,12 +528,16 @@ btnPlay.addEventListener('click', () => game.startNewGame());
 btnRestart.addEventListener('click', () => game.startNewGame());
 btnPauseRestart.addEventListener('click', () => game.startNewGame());
 btnResume.addEventListener('click', () => game.togglePause());
+btnExit.addEventListener('click', () => game.exitToTitle());
+btnPauseExit.addEventListener('click', () => game.exitToTitle());
+btnGameoverExit.addEventListener('click', () => game.exitToTitle());
 btnVr.addEventListener('click', toggleVrSession);
 btnVrTop.addEventListener('click', toggleVrSession);
 btnView.addEventListener('click', toggleViewMode);
 btnComfort.addEventListener('click', toggleComfort);
 btnTurn.addEventListener('click', toggleTurnMode);
 btnMute.addEventListener('click', toggleMute);
+updateKeyHints();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -513,16 +565,24 @@ function yawToCardinalInput(forwardInput, strafeInput, refYaw) {
   return vectorToCardinalDir(fx * forwardInput + rx * strafeInput, fz * forwardInput + rz * strafeInput);
 }
 
-// Read live HMD world yaw for natural head-oriented movement in VR
+function snapToCardinalYaw(yaw) {
+  const step = Math.PI / 2;
+  return Math.round(yaw / step) * step;
+}
+
+// Read live HMD world yaw projected onto XZ ground plane (immune to pitch/roll & ArrayCamera quirks!)
 const tmpQuat = new THREE.Quaternion();
-const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const tmpFwd = new THREE.Vector3();
 
 function getHeadYaw() {
   if (currentXrSession) {
-    const xrCam = renderer.xr.getCamera(camera);
+    const xrCam = renderer.xr.getCamera();
     xrCam.getWorldQuaternion(tmpQuat);
-    tmpEuler.setFromQuaternion(tmpQuat, 'YXZ');
-    return tmpEuler.y;
+    tmpFwd.set(0, 0, -1).applyQuaternion(tmpQuat);
+    if (Math.hypot(tmpFwd.x, tmpFwd.z) > 0.001) {
+      return Math.atan2(-tmpFwd.x, -tmpFwd.z);
+    }
+    return rigYaw;
   }
   return rigYaw;
 }
@@ -539,6 +599,7 @@ function processInput(dt) {
     const btnB = Boolean(rightGp?.buttons?.[5]?.pressed);
     const btnX = Boolean(leftGp?.buttons?.[4]?.pressed);
     const btnY = Boolean(leftGp?.buttons?.[5]?.pressed);
+    const btnGrip = Boolean(leftGp?.buttons?.[1]?.pressed || rightGp?.buttons?.[1]?.pressed);
 
     if (btnY && !xrInputState.prevButtons.y) toggleViewMode();
     if (btnB && !xrInputState.prevButtons.b) toggleViewMode();
@@ -550,12 +611,23 @@ function processInput(dt) {
         game.togglePause();
       }
     }
+    // Grip exits cleanly from anywhere: Playing -> Pause -> Title -> Exit VR
+    if (btnGrip && !xrInputState.prevButtons.grip) {
+      if (game.state === GAME_STATE.PLAYING) {
+        game.togglePause();
+      } else if (game.state === GAME_STATE.PAUSED || game.state === GAME_STATE.GAME_OVER || game.state === GAME_STATE.COUNTDOWN) {
+        game.exitToTitle();
+      } else if (game.state === GAME_STATE.TITLE) {
+        toggleVrSession();
+      }
+    }
     xrInputState.prevButtons.a = btnA;
     xrInputState.prevButtons.b = btnB;
     xrInputState.prevButtons.x = btnX;
     xrInputState.prevButtons.y = btnY;
+    xrInputState.prevButtons.grip = btnGrip;
 
-    // Left Thumbstick: Move Mazeman
+    // Left Thumbstick: Move Mazeman (strictly aligned with where you are facing!)
     if (leftGp && leftGp.axes.length >= 4 && game.state === GAME_STATE.PLAYING) {
       const ax = leftGp.axes[2];
       const ay = leftGp.axes[3];
@@ -563,8 +635,8 @@ function processInput(dt) {
         const d = yawToCardinalInput(-ay, ax, getHeadYaw());
         if (d !== DIR.NONE) game.setDesiredDirection(d);
       } else {
-        // Tabletop: direct cardinal steering relative to table forward (-Z)
-        const d = vectorToCardinalDir(ax, ay);
+        // Tabletop: account for current table rotation so stick directions always match your view!
+        const d = yawToCardinalInput(-ay, ax, -desktopTableYaw);
         if (d !== DIR.NONE) game.setDesiredDirection(d);
       }
     }
@@ -575,15 +647,19 @@ function processInput(dt) {
       const rx = rightGp.axes[2];
       if (settings.viewMode === VIEW_MODE.FIRST_PERSON) {
         if (settings.smoothTurn) {
-          if (Math.abs(rx) > 0.15) rigYaw -= rx * 2.1 * dt;
+          if (Math.abs(rx) > 0.15) {
+            targetRigYaw -= rx * 2.1 * dt;
+            rigYaw = targetRigYaw;
+          }
         } else {
           if (Math.abs(rx) > 0.65 && xrInputState.snapCooldown <= 0) {
-            rigYaw -= Math.sign(rx) * settings.snapAngle;
+            targetRigYaw -= Math.sign(rx) * settings.snapAngle;
+            rigYaw = targetRigYaw;
             xrInputState.snapCooldown = 0.28;
           }
         }
       } else {
-        // Allow gentle table rotation in VR tabletop mode
+        // Rotate diorama table gently in VR tabletop mode
         if (Math.abs(rx) > 0.2) desktopTableYaw -= rx * 1.4 * dt;
       }
     }
@@ -591,24 +667,35 @@ function processInput(dt) {
 
   // 2) Desktop Keyboard Fallback
   if (game.state === GAME_STATE.PLAYING) {
-    let fwd = 0;
-    let str = 0;
-    if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
-    if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) str += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) str -= 1;
-
-    if (fwd !== 0 || str !== 0) {
-      if (settings.viewMode === VIEW_MODE.FIRST_PERSON) {
-        const d = yawToCardinalInput(fwd, str, rigYaw);
+    if (settings.viewMode === VIEW_MODE.FIRST_PERSON) {
+      // Smoothly move forward / backward strictly along the direction you are facing!
+      let fwd = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+      if (fwd !== 0) {
+        const d = yawToCardinalInput(fwd, 0, targetRigYaw);
         if (d !== DIR.NONE) game.setDesiredDirection(d);
-      } else {
-        // Tabletop: steer relative to desktop table yaw
+      }
+    } else {
+      // Tabletop: steer relative to desktop table camera angle
+      let fwd = 0;
+      let str = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) str += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) str -= 1;
+      if (fwd !== 0 || str !== 0) {
         const d = yawToCardinalInput(fwd, str, desktopTableYaw);
         if (d !== DIR.NONE) game.setDesiredDirection(d);
       }
     }
   }
+
+  // Smoothly interpolate rigYaw toward targetRigYaw for comfortable turning
+  let yawDiff = targetRigYaw - rigYaw;
+  while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+  while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+  rigYaw += yawDiff * Math.min(1, dt * 14);
 }
 
 // ---------- UI Overlay Sync ----------
@@ -657,8 +744,9 @@ function updateDomHud(time) {
     statusBanner.classList.add('hidden');
   }
 
-  // Minimap
-  drawMinimap(minimapCtx, minimapCanvas.width, minimapCanvas.height, maze, game, time);
+  // Minimap with live facing look-cone in First-Person
+  const lookYaw = settings.viewMode === VIEW_MODE.FIRST_PERSON ? getHeadYaw() : null;
+  drawMinimap(minimapCtx, minimapCanvas.width, minimapCanvas.height, maze, game, time, lookYaw);
 }
 
 function applyDesktopCameraLayout() {
@@ -758,11 +846,19 @@ renderer.setAnimationLoop((now) => {
     // Floating VR menu banner when needed
     if (isTitle) {
       vrBanner.mesh.visible = true;
+      vrBanner.setText('MAZEMAN', 'TRIGGER: PLAY  •  GRIP: EXIT VR', game.levelParams.theme.accentCss);
       vrBanner.mesh.position.set(0, 1.48, -1.05);
       vrBanner.mesh.rotation.set(-0.08, 0, 0);
+    } else if (game.state === GAME_STATE.PAUSED) {
+      vrBanner.mesh.visible = true;
+      vrBanner.setText('PAUSED', 'A: RESUME  •  GRIP: EXIT TO TITLE', '#facc15');
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(tmpQuat));
+      const basePos = camera.getWorldPosition(new THREE.Vector3());
+      vrBanner.mesh.position.copy(basePos).addScaledVector(forward, wantTable ? 1.15 : 2.3);
+      vrBanner.mesh.lookAt(basePos);
     } else if (game.state === GAME_STATE.GAME_OVER) {
       vrBanner.mesh.visible = true;
-      vrBanner.setText('GAME OVER', `SCORE ${game.score} • TRIGGER TO RETRY`, '#ef4444');
+      vrBanner.setText('GAME OVER', `TRIGGER: RETRY  •  GRIP: EXIT`, '#ef4444');
       vrBanner.mesh.position.set(0, 1.45, -1.05);
       vrBanner.mesh.rotation.set(-0.08, 0, 0);
     } else if (game.state === GAME_STATE.COUNTDOWN || game.state === GAME_STATE.LEVEL_CLEAR) {
@@ -833,7 +929,8 @@ renderer.setAnimationLoop((now) => {
   if (hudAccum >= 0.065) {
     hudAccum = 0;
     if (currentXrSession) {
-      if (wristHud.group.visible) wristHud.update(maze, game, t);
+      const lookYaw = settings.viewMode === VIEW_MODE.FIRST_PERSON ? getHeadYaw() : null;
+      if (wristHud.group.visible) wristHud.update(maze, game, t, lookYaw);
       if (tabletopBoard.mesh.visible) tabletopBoard.update(game, t);
     } else {
       updateDomHud(t);

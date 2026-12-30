@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { BOT_STATE, DIR_ANGLE } from './config.js';
 import { TILE } from './maze.js';
 
-export function drawMinimap(ctx, w, h, maze, game, time) {
+export function drawMinimap(ctx, w, h, maze, game, time, lookYaw = null) {
   ctx.clearRect(0, 0, w, h);
 
   // Dark translucent glass background
@@ -88,6 +88,26 @@ export function drawMinimap(ctx, w, h, maze, game, time) {
   const px = (game.player.gx + 0.5) * cellW;
   const pz = (game.player.gz + 0.5) * cellH;
   const pr = Math.max(4.2, cellW * 0.45);
+
+  // Faint camera look-cone when in First-Person so player always sees exact facing direction!
+  if (lookYaw !== null) {
+    const lookAngle = -Math.PI / 2 - lookYaw;
+    ctx.save();
+    ctx.translate(px, pz);
+    ctx.rotate(lookAngle);
+    const coneLen = cellW * 2.5;
+    const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, coneLen);
+    grad.addColorStop(0, 'rgba(34, 211, 238, 0.48)');
+    grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, coneLen, -0.45, 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   const yaw = game.player.facing >= 0 ? DIR_ANGLE[game.player.facing] : 0;
   // Convert Three.js yaw (0=-Z=up, -PI/2=+X=right) to canvas angle (0=right, -PI/2=up)
   const canvasAngle = -Math.PI / 2 - yaw;
@@ -133,7 +153,7 @@ export function createWristHud() {
 
   return {
     group,
-    update(maze, game, time) {
+    update(maze, game, time, lookYaw = null) {
       ctx.clearRect(0, 0, 320, 410);
       ctx.fillStyle = 'rgba(8, 14, 26, 0.94)';
       ctx.fillRect(0, 0, 320, 410);
@@ -173,11 +193,18 @@ export function createWristHud() {
         ctx.fillRect(16, 68, 288 * frac, 12);
       }
 
-      // Embedded radar minimap
+      // Embedded radar minimap with live look cone
       ctx.save();
-      ctx.translate(22, 92);
-      drawMinimap(ctx, 276, 304, maze, game, time);
+      ctx.translate(22, 88);
+      drawMinimap(ctx, 276, 286, maze, game, time, lookYaw);
       ctx.restore();
+
+      // Quick exit / view footer hint
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A/Grip: Pause & Exit  •  Y/B: View', 160, 394);
+      ctx.textAlign = 'left';
 
       texture.needsUpdate = true;
     },
