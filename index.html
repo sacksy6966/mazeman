@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1322" />
+  <title>MAZEMAN — 3D VR Arcade Maze</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Desktop / Non-VR HUD -->
+  <div id="hud-overlay">
+    <div class="hud-top">
+      <div class="hud-stat">
+        <span class="label">SCORE</span>
+        <span id="hud-score" class="value gold">000000</span>
+      </div>
+      <div class="hud-stat center">
+        <span class="label">SECTOR <span id="hud-level">1</span></span>
+        <span id="hud-sector" class="value cyan">FOUNDRY ALPHA</span>
+      </div>
+      <div class="hud-stat right">
+        <span class="label">HIGH SCORE</span>
+        <span id="hud-hi" class="value">000000</span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="minimap-card">
+        <canvas id="minimap-canvas" width="171" height="189"></canvas>
+        <div class="minimap-meta">
+          <span>BOLTS: <strong id="hud-bolts">0</strong></span>
+          <span id="hud-lives" class="lives-row"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div class="controls-bar">
+        <button id="btn-vr-top" class="chip primary">VR</button>
+        <button id="btn-view" class="chip">VIEW: 1ST PERSON (V)</button>
+        <button id="btn-comfort" class="chip">VIGNETTE: ON (C)</button>
+        <button id="btn-turn" class="chip">TURN: SNAP (T)</button>
+        <button id="btn-mute" class="chip">AUDIO: ON (M)</button>
+      </div>
+      <div class="key-hints">
+        WASD / Arrows: Move • Q/E or Drag: Look • V: 1st/Tabletop • P: Pause
+      </div>
+    </div>
+
+    <div id="power-bar-wrap" class="power-bar-wrap hidden">
+      <div class="power-bar-label">OVERCHARGE ACTIVE — SCRAP THE ROBOTS!</div>
+      <div class="power-bar-track">
+        <div id="power-bar-fill" class="power-bar-fill"></div>
+      </div>
+    </div>
+
+    <div id="status-banner" class="status-banner hidden">
+      <div id="banner-title" class="banner-title"></div>
+      <div id="banner-sub" class="banner-sub"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="badge">META QUEST 3S • WEBXR 3D</div>
+      <h1 class="game-title">MAZE<span>MAN</span></h1>
+      <p class="tagline">
+        Outsmart four rogue factory robots across an industrial 3D maze.
+        Grab Overcharge Cores to short-circuit them and scrap their chassis!
+      </p>
+
+      <div class="bot-roster">
+        <div class="bot-pill"><i style="background:#ef4444"></i><strong>RIVET</strong><span>Chaser</span></div>
+        <div class="bot-pill"><i style="background:#f97316"></i><strong>CLANK</strong><span>Ambusher</span></div>
+        <div class="bot-pill"><i style="background:#e879f9"></i><strong>SPARK</strong><span>Flanker</span></div>
+        <div class="bot-pill"><i style="background:#84cc16"></i><strong>SPROCKET</strong><span>Patroller</span></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-play" class="btn-main">PLAY ON DESKTOP</button>
+        <button id="btn-vr" class="btn-vr">ENTER VR (QUEST 3S)</button>
+      </div>
+
+      <div class="vr-controls-info">
+        <div><strong>Quest 3S:</strong> Left Stick Move • Right Stick Snap Turn • Y/B Toggle View • X Vignette • A Pause</div>
+      </div>
+      <div id="vr-support-note" class="vr-note">Checking WebXR headset support...</div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="modal-overlay hidden">
+    <div class="modal-card compact">
+      <div class="badge danger">SYSTEM SHUTDOWN</div>
+      <h2 class="overlay-title">GAME OVER</h2>
+      <div class="final-score" id="final-score">000000</div>
+      <div id="final-level" class="tagline">SECTOR 1</div>
+      <div class="btn-row">
+        <button id="btn-restart" class="btn-main">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="modal-overlay hidden">
+    <div class="modal-card compact">
+      <div class="badge">STANDBY</div>
+      <h2 class="overlay-title">PAUSED</h2>
+      <div class="btn-row">
+        <button id="btn-resume" class="btn-main">RESUME</button>
+        <button id="btn-pause-restart" class="btn-vr">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
